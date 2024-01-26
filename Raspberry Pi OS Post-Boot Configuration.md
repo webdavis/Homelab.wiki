@@ -1,6 +1,6 @@
 # Raspberry Pi OS Post-Boot Configuration
 
-> [!IMPORTANT]
+>[!IMPORTANT]
 > This guide assumes you have followed the instructions in [Raspberry Pi OS Pre-Boot
 > Configuration](Raspberry-Pi-OS-Pre-Boot-Configuration). If you haven't then I recommend
 > following the steps there, prior to following this guide.
@@ -318,7 +318,7 @@ Run the following command:
 sudo apt-get update && sudo apt-get full-upgrade -y
 ```
 
-> [!Note]
+> [!NOTE]
 > If the firmware does need to be updated, then this may take a while...
 
 ### Verify the firmware is up to date
@@ -603,16 +603,17 @@ sudo apt-get install -y fail2ban
 By default, Fail2Ban stores its default configuration in the `/etc/fail2ban/jail.conf` file.
 However, the `jail.conf` file is distributed by Fail2Ban, and may by modified by the Fail2Ban
 devs during upgrades. This means that you shouldn't alter this file. The `man` page for the
-`jail.conf` file: `man jail.conf` instructs us to add our custimizations of Fail2Ban in the
+`jail.conf` file (`man jail.conf`) instructs us to add our customizations of Fail2Ban in the
 `/etc/fail2ban/jail.local` file.
 
 First, create this file by copying the `jail.conf`, like so:
 
 ```bash
-sudo cp -a /etc/fail2ban/jail.conf /etc/fail2ban/jail.d/jail.local
+sudo cp -a /etc/fail2ban/jail.conf /etc/fail2ban/jail.local
 ```
 
-Then you add the following settings to the `/etc/fail2ban/jail.local` file:
+Then you add the following settings to the `/etc/fail2ban/jail.local` file, instructing
+Fail2Ban to notify you via email when suspicious activity pops up:
 
 ```conf
 [DEFAULT]
@@ -626,9 +627,13 @@ mta = sendmail
 action = %(action_mwl)s
 
 [sshd]
-# Set the port number to match the port number that you are using for OpenSSH server.
 enabled = true
+# Match this port number the one in /etc/ssh/sshd_config.
 port = 7888
+logpath = /var/log/auth.log
+# See issue regarding Debian systems and backend=systemd:
+# https://github.com/fail2ban/fail2ban/issues/3292#issuecomment-1142503461
+backend=systemd
 ```
 
 > [!NOTE]
@@ -639,6 +644,28 @@ Finally, restart Fail2Ban:
 ```bash
 sudo systemctl restart fail2ban.service
 ```
+
+Run the following command to verify it's working correctly:
+
+```bash
+sudo systemctl status fail2ban
+```
+
+> **Example Output**  
+> ```
+> ● fail2ban.service - Fail2Ban Service
+>      Loaded: loaded (/lib/systemd/system/fail2ban.service; enabled; preset: enabled)
+>      Active: active (running) since Sun 2024-01-28 21:45:14 GMT; 2s ago
+>        Docs: man:fail2ban(1)
+>    Main PID: 10798 (fail2ban-server)
+>       Tasks: 5 (limit: 3919)
+>         CPU: 373ms
+>      CGroup: /system.slice/fail2ban.service
+>              └─10798 /usr/bin/python3 /usr/bin/fail2ban-server -xf start
+> 
+> Jan 28 21:45:14 raspberrypi systemd[1]: Started fail2ban.service - Fail2Ban Service.
+> Jan 28 21:45:14 raspberrypi fail2ban-server[10798]: Server ready
+> ```
 
 ## Configuring System Time
 
